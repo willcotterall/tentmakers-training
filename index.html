@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tentmakers — How the New Notion Works</title>
+<style>
+  :root {
+    --bg: #FBF8F4;
+    --bg-elevated: #FFFFFF;
+    --bg-warm: #F3EDE0;
+    --text: #1A1A1A;
+    --text-soft: #3A3A3A;
+    --text-muted: #6A6A6A;
+    --gold: #C9A96E;
+    --gold-dark: #8B7348;
+    --border: #D8D2C4;
+    --border-soft: #E5DFD1;
+    --cobalt: #1A3A9C;
+    --red: #B24A3A;
+    --green: #5A7A4A;
+    --teal: #3A8A7A;
+    --purple: #704A8C;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    line-height: 1.65;
+  }
+  .layout { display: grid; grid-template-columns: 260px 1fr; max-width: 1200px; margin: 0 auto; }
+  nav.toc {
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
+    padding: 32px 20px; border-right: 1px solid var(--border-soft);
+    background: var(--bg);
+  }
+  nav.toc .brand { font-family: Georgia, serif; font-size: 16px; font-weight: 600; }
+  nav.toc .tagline { font-size: 11px; color: var(--text-muted); margin-bottom: 20px; }
+  nav.toc h3 { font-size: 10px; text-transform: uppercase; letter-spacing: 0.12em; color: var(--text-muted); margin: 18px 0 6px; font-weight: 600; }
+  nav.toc ul { list-style: none; padding: 0; margin: 0; }
+  nav.toc li { margin: 2px 0; }
+  nav.toc a {
+    display: block; padding: 5px 10px; border-radius: 6px;
+    color: var(--text-soft); font-size: 12.5px; text-decoration: none;
+    transition: all 0.15s ease; border-left: 2px solid transparent;
+  }
+  nav.toc a:hover { background: var(--bg-warm); color: var(--text); border-left-color: var(--gold); }
+  main { padding: 48px 56px 120px; max-width: 860px; }
+  @media (max-width: 900px) { .layout { grid-template-columns: 1fr; } nav.toc { position: static; height: auto; border-right: none; } main { padding: 32px 24px; } }
+
+  h1 { font-family: Georgia, serif; font-size: 2.6em; font-weight: 500; line-height: 1.15; margin: 0 0 8px; }
+  .kicker { font-size: 12px; text-transform: uppercase; letter-spacing: 0.18em; color: var(--gold-dark); font-weight: 600; margin: 0 0 20px; }
+  h2 { font-family: Georgia, serif; font-size: 1.75em; font-weight: 500; margin: 2.6em 0 0.4em; padding-top: 1em; border-top: 1px solid var(--border-soft); }
+  h3 { font-size: 1.2em; font-weight: 600; margin: 1.6em 0 0.4em; }
+  h4 { font-size: 0.88em; font-weight: 600; margin: 1.3em 0 0.4em; color: var(--text-soft); text-transform: uppercase; letter-spacing: 0.06em; }
+  p { margin: 0.8em 0; }
+  strong { color: var(--text); font-weight: 600; }
+
+  .lead { font-size: 1.12em; line-height: 1.7; color: var(--text-soft); border-left: 3px solid var(--gold); padding-left: 20px; margin: 1.5em 0; }
+
+  table { width: 100%; border-collapse: collapse; margin: 1.3em 0; font-size: 0.93em; }
+  th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+  th { background: var(--bg-warm); font-weight: 600; }
+
+  .card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; padding: 20px; margin: 1em 0; }
+  .card.accent { border-left: 4px solid var(--gold); }
+  .card.warn { border-left: 4px solid var(--red); background: #fdf6f4; }
+  .card.go { border-left: 4px solid var(--green); background: #f5f8f2; }
+  .card.cool { border-left: 4px solid var(--cobalt); background: #f4f6fd; }
+
+  .flow { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; padding: 18px; margin: 1.2em 0; font-family: "SF Mono", monospace; font-size: 0.85em; line-height: 1.6; white-space: pre; overflow-x: auto; color: var(--text-soft); }
+
+  hr { border: none; border-top: 1px solid var(--border-soft); margin: 2em 0; }
+  code { font-family: "SF Mono", Menlo, monospace; font-size: 0.88em; background: var(--bg-warm); padding: 2px 6px; border-radius: 3px; }
+
+  .role-card { background: var(--bg-elevated); border: 1px solid var(--border); border-left: 4px solid var(--gold); border-radius: 8px; padding: 22px 24px; margin: 1em 0; }
+  .role-card .role-name { font-family: Georgia, serif; font-size: 1.4em; font-weight: 600; margin: 0; }
+  .role-card .role-tag { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+  .role-card ul { margin: 0.8em 0; }
+
+  .big-link { display: inline-block; padding: 10px 22px; background: var(--gold); color: #1a1a1a; text-decoration: none; border-radius: 6px; font-weight: 600; font-size: 0.95em; transition: all 0.15s; }
+  .big-link:hover { background: var(--gold-dark); color: #fff; }
+
+  .callout { background: var(--bg-warm); border: 1px solid var(--border); padding: 14px 18px; border-radius: 6px; margin: 1em 0; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<nav class="toc">
+  <div class="brand">Tentmakers Training</div>
+  <div class="tagline">How the New Notion Works</div>
+
+  <h3>Start Here</h3>
+  <ul>
+    <li><a href="#overview">The Big Picture</a></li>
+    <li><a href="#rules">The Rules</a></li>
+  </ul>
+
+  <h3>Where You Work</h3>
+  <ul>
+    <li><a href="#mission">Mission Control</a></li>
+    <li><a href="#desks">Your Personal Desk</a></li>
+    <li><a href="#will">Will's Command Deck</a></li>
+    <li><a href="#macy">Macy's CX Desk</a></li>
+    <li><a href="#gerald">Gerald's Shop</a></li>
+    <li><a href="#gema">Gema's Station</a></li>
+  </ul>
+
+  <h3>The Data (DBs)</h3>
+  <ul>
+    <li><a href="#clients">Clients DB</a></li>
+    <li><a href="#tasks">Tasks DB</a></li>
+    <li><a href="#tickets">Support Tickets</a></li>
+    <li><a href="#brand-packs">Brand Packs</a></li>
+    <li><a href="#meetings">Meeting Notes</a></li>
+    <li><a href="#time">Time Tracking</a></li>
+    <li><a href="#growth">Growth Goals</a></li>
+  </ul>
+
+  <h3>Workflows</h3>
+  <ul>
+    <li><a href="#ticket-flow">Client Request → Work</a></li>
+    <li><a href="#task-flow">Task Lifecycle</a></li>
+    <li><a href="#meeting-flow">Meeting Flow</a></li>
+    <li><a href="#approval-flow">Approval Gates</a></li>
+  </ul>
+
+  <h3>Playing With Portal</h3>
+  <ul>
+    <li><a href="#portal">Portal ↔ Notion Contract</a></li>
+  </ul>
+
+  <h3>Troubleshooting</h3>
+  <ul>
+    <li><a href="#faq">Common Questions</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<p class="kicker">Tentmakers Notion · Training Guide · Updated 2026-04-24</p>
+<h1>The Heart of Tentmakers</h1>
+<p class="lead">
+Notion is the source of truth for every noun of this business — clients, projects, tasks, meetings, revenue, brand IP, agents, support tickets. This guide teaches you how it all fits together. Bookmark this page; come back when you forget something.
+</p>
+
+<!-- ============================================================ -->
+<section id="overview">
+<h2>The Big Picture</h2>
+
+<p>The whole system is <strong>three layers</strong>:</p>
+
+<table>
+<tr><th>Layer</th><th>What it is</th><th>Where you live</th></tr>
+<tr><td><strong>📊 Data</strong></td><td>12 databases — every noun of the business (clients, tasks, meetings, etc.)</td><td>You reference them, rarely edit schema</td></tr>
+<tr><td><strong>🖥️ Dashboards</strong></td><td>Role-based pages — Mission Control + personal Desks</td><td>Where you operate daily</td></tr>
+<tr><td><strong>🏛️ Client Hubs</strong></td><td>One inner page per client, pulling live data from the DBs</td><td>Where you go when working on a specific client</td></tr>
+</table>
+
+<p>The <strong>Portal</strong> (tentmakers-portal.vercel.app) reads + writes the same DBs. When a client submits a request in the Portal, it creates a row in the Support Tickets DB. When you mark work done in Notion, the Portal reflects that status to the client. <strong>One unified dataset — three audiences (team, Will, clients).</strong></p>
+
+<div class="card accent">
+<h4>The Golden Rule</h4>
+<p><strong>If information might change, it goes in a database.</strong> Not a paragraph. Not a maintained list. A database row. This is why the system works — views auto-update, filters auto-apply, nothing rots.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="rules">
+<h2>The Rules</h2>
+
+<div class="card">
+<ul>
+<li><strong>Discord</strong> = daily comm</li>
+<li><strong>Tasks DB</strong> = source of truth for task state (📝 To Do → 🏗️ In Progress → 🔎 For Review → ✅ Done)</li>
+<li><strong>Time Tracking DB</strong> = 30-sec end-of-day log</li>
+<li><strong>Meeting Notes DB</strong> = every meeting, no exceptions (Notion AI records + summarizes)</li>
+<li><strong>Handoffs:</strong> work done → Task status update → Discord tag next person</li>
+<li><strong>Blocked?</strong> Status → 🚫 Blocked + tag @Will in Discord</li>
+<li><strong>New page?</strong> Must live under Business OS / Clients / Operations. Janitor sweeps strays weekly.</li>
+<li><strong>No stale prose.</strong> Info that changes → DB. Not paragraphs.</li>
+</ul>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="mission">
+<h2>🛰️ Mission Control</h2>
+
+<p>This is the page everyone opens first thing each morning. It shows:</p>
+
+<ul>
+<li>Team Directory with links to each Desk</li>
+<li>Team Pulse — Kanban of all non-Done tasks (find your name in the grouped view)</li>
+<li>Top Priorities across the team (Urgent + High)</li>
+<li>Blocked items that need unblocking</li>
+<li>This Week calendar</li>
+<li>Shipped in the last 7 days</li>
+<li>Quick links to all DBs</li>
+</ul>
+
+<p><strong>You open Mission Control first, then click into your personal Desk.</strong></p>
+</section>
+
+<!-- ============================================================ -->
+<section id="desks">
+<h2>🧑 Your Personal Desk</h2>
+
+<p>Each team member has a personal Desk page. It's where you operate daily. Your Desk is filtered to <em>your work</em>, plus role-specific sections that matter to you.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="will">
+<div class="role-card">
+<p class="role-name">👑 Will's Command Deck</p>
+<p class="role-tag">Founder / CEO — omniscient view</p>
+
+<h4>What Will sees</h4>
+<ul>
+<li><strong>🚨 Manual actions checklist</strong> (temp block at top — things only Will can do in Notion UI or external systems)</li>
+<li><strong>💰 Revenue Pulse</strong> — current MRR (Won + Recurring Deals), pipeline value</li>
+<li><strong>📈 Growth Goals (Q2/Q3)</strong> — quarter-to-date targets vs actual</li>
+<li><strong>🚨 Needs Your Attention</strong> — new tickets + blocked tasks + triaged items awaiting decision</li>
+<li><strong>📊 Client Health</strong> — active roster + overdue follow-ups</li>
+<li><strong>🛠️ Product + Engineering</strong> — Portal projects, active builds</li>
+<li><strong>👥 Team Pulse</strong> — hours logged by person this week</li>
+<li><strong>🚨 Full Escalations</strong> — all blocked / revision-requested tasks</li>
+<li><strong>💰 Active Pipeline</strong> — Deals in Lead/Proposal/Contract</li>
+</ul>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="macy">
+<div class="role-card">
+<p class="role-name">🧑 Macy's CX Desk</p>
+<p class="role-tag">Director of Client Experience — 139, Lyons, Wranglers + Brand Hub</p>
+
+<h4>What Macy sees</h4>
+<ul>
+<li><strong>🎫 Open Tickets</strong> — client requests on 139, Lyons, Wranglers (grouped by client)</li>
+<li><strong>🔎 QA Gate</strong> — tasks in "For Review" on her clients (she approves before client sees)</li>
+<li><strong>📘 Clients Roster</strong> — gallery of all active clients with next action</li>
+<li><strong>🔥 My Clients' Active Work</strong> — everything running on her clients, grouped by client</li>
+<li><strong>🎨 Brand Pack Status</strong> — her weekly Corpus work (voice, colors, fonts, rules)</li>
+<li><strong>🎁 Gesture Budget</strong> — $90 (139) · $24 (Lyons) · $20 (Wranglers) per month</li>
+</ul>
+
+<h4>Macy's daily routine</h4>
+<ol>
+<li>Open Mission Control → check Team Pulse</li>
+<li>Open Macy's CX Desk → work top-down through sections</li>
+<li>Respond to open tickets first (client-facing urgency)</li>
+<li>QA anything in "For Review" on her clients</li>
+<li>Route new work to fulfillment team via Task creation</li>
+<li>End of day: Time Tracking entry (30 sec)</li>
+</ol>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="gerald">
+<div class="role-card">
+<p class="role-name">👨‍💻 Gerald's Shop</p>
+<p class="role-tag">Lead Developer — Portal + Brand Agents + infrastructure</p>
+
+<h4>What Gerald sees</h4>
+<ul>
+<li><strong>🏗️ Current Sprint</strong> — Kanban of dev tasks by status</li>
+<li><strong>🐛 Active Bug Tickets</strong> — bugs from Support Tickets (Type: Bug)</li>
+<li><strong>🛠️ Feature Requests</strong> — features from Support Tickets (Type: Feature Request)</li>
+<li><strong>📦 Portal + Product Projects</strong> — big rocks he's working on</li>
+</ul>
+
+<h4>Gerald's weekly routine</h4>
+<ol>
+<li><strong>Monday</strong> — 30-min sprint planning with Will. Pull 5-8 tickets into "In Progress."</li>
+<li><strong>Tue-Thu</strong> — Work ticket → branch → PR → Vercel preview → status "In Review."</li>
+<li><strong>Friday</strong> — Ship demo. Merge approved PRs. Close tickets.</li>
+</ol>
+
+<h4>Bug/feature flow</h4>
+<p>Bugs + feature requests come through the <strong>Support Tickets DB</strong>. Macy flags client-reported bugs; Will approves feature requests. Gerald works from the backlog.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="gema">
+<div class="role-card">
+<p class="role-name">🤝 Gema's Station</p>
+<p class="role-tag">Ad-hoc support — primarily 139</p>
+
+<h4>What Gema sees</h4>
+<ul>
+<li><strong>🎯 My Assigned Tasks</strong> — tasks where she's the Fulfillment</li>
+<li><strong>📝 Recent Meetings</strong></li>
+<li><strong>⏱️ My Time This Week</strong></li>
+</ul>
+
+<h4>Gema's flow</h4>
+<p>Gema pulls tasks assigned to her. Questions → Discord to Will or Macy. She doesn't have decision authority — she executes against clear briefs.</p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="clients">
+<h2>👥 Clients DB</h2>
+
+<p>One row per client. Every client engagement lives here. Properties include:</p>
+
+<ul>
+<li>Name, Status (Pipeline / Active / Dormant / Complete), Tier, Source, Type</li>
+<li>Account Manager (who owns the relationship)</li>
+<li>Next Action + Next Follow-Up Date (the nurture cadence: Day 7, 14, 45, 60, 90, Quarterly, Annual)</li>
+<li>Compliance Flags (Medical claims, FDA, HIPAA, Theology review, Legal review)</li>
+<li>Drive Link · Figma Link · Live Site · Contract Link</li>
+<li>Scope Summary (one-line description of what we do)</li>
+<li>Client HQ Link (optional — external-access HQ for CL, CL PA)</li>
+<li>Brand Pack (auto-relation to Brand Packs DB)</li>
+<li>Support Tickets (auto-relation)</li>
+<li>Linked People (relation to People DB)</li>
+</ul>
+
+<p>Clicking a client row opens its inner page — auto-populated with properties at top, then linked views of their Projects / Tasks / Meetings / Brand Pack. No maintained text, nothing rots.</p>
+
+<p><strong>MRR visibility:</strong> Macy can see MRR for her 3 clients. Deals DB stays Will-private for now.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="tasks">
+<h2>✅ Tasks DB</h2>
+
+<p>The source of truth for task state. Every piece of work = a row.</p>
+
+<h4>The Status workflow</h4>
+<div class="flow">
+📝 To Do         → Work not started
+🏗️ In Progress  → Being worked on
+🔎 For Review    → Done by doer, awaiting approval (QA gate for Macy's clients)
+✅ Done          → Shipped
+🚫 Blocked       → Can't proceed, needs @Will
+🔄 Revision Requested → Client or reviewer wants changes
+</div>
+
+<h4>Key properties</h4>
+<ul>
+<li><strong>Account Manager</strong> — who owns this relationship (Macy for her 3 clients)</li>
+<li><strong>Fulfillment</strong> — who does the work</li>
+<li><strong>Related Client</strong> — relation to Clients DB</li>
+<li><strong>Related Project</strong> — relation to Projects DB</li>
+<li><strong>Priority</strong> — Urgent / High / Medium / Low</li>
+<li><strong>Task Type</strong> — Admin / Design / Development / Fix / Large Project / Report / Update</li>
+<li><strong>Due Date</strong></li>
+</ul>
+</section>
+
+<!-- ============================================================ -->
+<section id="tickets">
+<h2>🎫 Support Tickets DB</h2>
+
+<p><strong>This is the Portal ↔ Notion bridge.</strong> When a client submits a request in the Portal, it creates a row here. Team triages, approves, converts to Tasks, ships. Client sees status back in Portal.</p>
+
+<h4>Ticket Types</h4>
+<ul>
+<li><strong>Task Request</strong> — "can you make us X"</li>
+<li><strong>Bug</strong> — "something's broken" → goes to Gerald</li>
+<li><strong>Feature Request</strong> — "can the portal do X" → Will approves, Gerald builds</li>
+<li><strong>Question</strong> — "how do I do X"</li>
+<li><strong>Complaint</strong> — escalates to Will</li>
+</ul>
+
+<h4>Status workflow</h4>
+<div class="flow">
+🆕 New            → Just submitted, needs triage
+👁 Triaged        → Reviewed, awaiting Will's call (strategic asks)
+✅ Approved       → Going into work, Task relation created
+🏗️ In Progress  → Being built
+🔎 In Review     → Done, awaiting QA
+🎉 Shipped       → Delivered, client can see
+🚫 Rejected      → Not happening (with explanation)
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="brand-packs">
+<h2>🎨 Brand Packs DB</h2>
+
+<p><strong>The Corpus.</strong> One row per client holding their voice, colors, fonts, logos, do/don't rules, theology notes, compliance rules. This is what future AI agents will read to stay on-brand.</p>
+
+<p>Macy's ongoing work is to complete these for every client. Each one takes ~2 hours of dedicated deep-dive with the client (what accepting voice looks like, what rejecting voice looks like, exact colors, etc.).</p>
+
+<div class="card go">
+<h4>Why Brand Packs matter</h4>
+<p>Every client's Brand Pack is proprietary training data that makes future agents better. Over 50+ clients, this becomes the world's best faith-creative AI corpus. <strong>Macy's Brand Hub work isn't admin — it's research-grade IP generation.</strong></p>
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="meetings">
+<h2>📝 Meeting Notes DB</h2>
+
+<p><strong>The rule: no meeting happens without a Notion Meeting Notes entry.</strong> No exceptions.</p>
+
+<h4>How</h4>
+<ol>
+<li>Before meeting: open Meeting Notes DB, new entry. Fill Title, Date, Client, Attendees.</li>
+<li>During: hit "Start Meeting" — Notion AI records + transcribes live.</li>
+<li>After: AI generates Summary + Action Items. Click "Convert to Tasks" for action items.</li>
+</ol>
+
+<h4>Confidential meetings</h4>
+<p>Check the Confidential property to restrict to attendees only.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="time">
+<h2>⏱️ Time Tracking DB</h2>
+
+<p>30-second end-of-day entry. Replaces daily standups. Fields: Date · Person · Client · Task · Hours · Billable · Note.</p>
+
+<p>Macy, Gerald, Gema, Will all log daily. Will sees aggregated hours per person on his Command Deck.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="growth">
+<h2>📈 Growth Goals DB</h2>
+
+<p>Quarterly + annual targets. Q2 2026 current goals:</p>
+
+<table>
+<tr><th>Goal</th><th>Target</th><th>Current</th></tr>
+<tr><td>MRR</td><td>$25K</td><td>$11.75K</td></tr>
+<tr><td>New Client Wins</td><td>3</td><td>1</td></tr>
+<tr><td>Brand Packs Completed</td><td>5</td><td>0</td></tr>
+<tr><td>Denominational Conversations Started</td><td>3</td><td>0</td></tr>
+<tr><td>True Partnership Formalized</td><td>1</td><td>0</td></tr>
+</table>
+
+<p>Will reviews these weekly on his Command Deck. Mid-month everyone updates the Current column.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="ticket-flow">
+<h2>🔄 Client Request → Work (The Approval System)</h2>
+
+<div class="flow">
+1. Client submits request in Portal
+           ↓
+2. Support Ticket row created (Status: 🆕 New)
+           ↓
+3. Macy sees it on her Desk (Open Tickets)
+           ↓
+4. Macy triages:
+   • Routine → Creates Task relation, assigns Fulfillment, Status: ✅ Approved
+   • Strategic → Status: 👁 Triaged (awaiting Will decision)
+   • Bug → Routes to Gerald, Status: ✅ Approved
+           ↓
+5. Work happens (Task moves through lifecycle: To Do → In Progress → For Review → Done)
+           ↓
+6. Ticket Status: 🎉 Shipped
+           ↓
+7. Portal reflects status back to client
+</div>
+
+<p>This replaces: ad-hoc emails, Discord DMs to Will, iMessages, and "did you see my request?" loops. Every client interaction becomes a tracked row with a clear owner and visible status.</p>
+</section>
+
+<!-- ============================================================ -->
+<section id="task-flow">
+<h2>🔄 Task Lifecycle</h2>
+
+<div class="flow">
+Task created (by ticket triage OR direct entry)
+         ↓
+Status: 📝 To Do · Assigned to Fulfillment
+         ↓
+Fulfillment starts work
+         ↓
+Status: 🏗️ In Progress
+         ↓
+Work complete, submit for review
+         ↓
+Status: 🔎 For Review (this is where Macy QAs client-facing work)
+         ↓
+Approved → Status: ✅ Done
+OR
+Issue → Status: 🔄 Revision Requested (back to 🏗️)
+OR
+Blocked → Status: 🚫 Blocked + tag @Will in Discord
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="meeting-flow">
+<h2>🔄 Meeting Flow</h2>
+
+<div class="flow">
+Meeting scheduled
+         ↓
+Create Meeting Notes DB entry (Title, Client, Attendees)
+         ↓
+Hit "Start Meeting" in Notion AI
+         ↓
+During: Notion AI transcribes + records
+         ↓
+After: AI generates Summary + Action Items
+         ↓
+Click "Convert to Tasks" → Action items become Task rows
+         ↓
+Meeting shows up on Client's hub automatically (via relation)
+</div>
+</section>
+
+<!-- ============================================================ -->
+<section id="approval-flow">
+<h2>🔄 Approval Gates</h2>
+
+<p>Different things need different approvers. Here's the map:</p>
+
+<table>
+<tr><th>What</th><th>Who approves</th><th>Where it surfaces</th></tr>
+<tr><td>Routine client reply</td><td>Macy decides solo</td><td>Her Desk</td></tr>
+<tr><td>Asset for client (design/copy)</td><td>Macy QAs before client sees</td><td>Her QA Gate (For Review tasks)</td></tr>
+<tr><td>New scope / pricing</td><td>Will approves</td><td>Will's Command Deck (Needs Attention)</td></tr>
+<tr><td>Creative direction</td><td>Will approves</td><td>Will's Command Deck</td></tr>
+<tr><td>Medical/compliance claim (Wrangler)</td><td>Will — ALWAYS</td><td>Compliance flag on ticket</td></tr>
+<tr><td>Bug report from client</td><td>Macy triages → Gerald fixes</td><td>Gerald's Shop</td></tr>
+<tr><td>Feature request</td><td>Will approves → Gerald builds</td><td>Will's Command Deck → Gerald's Shop</td></tr>
+<tr><td>Deal / pricing</td><td>Will — always private</td><td>Will's Command Deck only</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ -->
+<section id="portal">
+<h2>🌐 Portal ↔ Notion Contract</h2>
+
+<p>The Portal (tentmakers-portal.vercel.app) reads + writes specific DBs. Schema-drift protection:</p>
+
+<h4>Rules</h4>
+<ul>
+<li><strong>Additive-only</strong> on DBs the Portal reads. Never rename or delete without paired Portal code update.</li>
+<li><strong>Never move</strong> core DBs out of Tentmakers HQ teamspace.</li>
+<li><strong>New DBs are fine</strong> (additive by definition).</li>
+</ul>
+
+<h4>What the Portal reads</h4>
+<table class="small">
+<tr><th>DB</th><th>Portal Read</th><th>Portal Write</th></tr>
+<tr><td>Clients</td><td>✅</td><td>—</td></tr>
+<tr><td>Projects</td><td>✅</td><td>—</td></tr>
+<tr><td>Team Tasks</td><td>✅</td><td>✅ (via Task Request flow)</td></tr>
+<tr><td>Support Tickets</td><td>✅</td><td>✅ (Portal form creates tickets)</td></tr>
+<tr><td>Meeting Notes</td><td>✅ (non-confidential)</td><td>—</td></tr>
+<tr><td>Brand Packs</td><td>✅ (future)</td><td>—</td></tr>
+<tr><td>Deals</td><td>— (Will-private)</td><td>—</td></tr>
+</table>
+</section>
+
+<!-- ============================================================ -->
+<section id="faq">
+<h2>❓ Common Questions</h2>
+
+<div class="card">
+<h4>"Where's my work?"</h4>
+<p>Your personal Desk. Top of your Desk shows all active tasks where you're the Fulfillment or Account Manager. If nothing's there, you're caught up — check Mission Control for team pulse.</p>
+</div>
+
+<div class="card">
+<h4>"A client sent me a DM — what do I do?"</h4>
+<p><strong>Don't answer ad-hoc in Discord.</strong> Create a Support Ticket in the DB (Type: Question or Task Request). Respond through the normal flow so it's tracked.</p>
+</div>
+
+<div class="card">
+<h4>"I need to change a DB column"</h4>
+<p>Ping Will. Additive changes to DBs the Portal reads are safe. Renames/deletes require paired Portal code update.</p>
+</div>
+
+<div class="card">
+<h4>"I finished a task — what status?"</h4>
+<p>If it's client-facing and needs QA: <code>🔎 For Review</code>. If it's internal and just done: <code>✅ Done</code>. Macy QAs everything that goes to her 3 clients.</p>
+</div>
+
+<div class="card">
+<h4>"I'm blocked"</h4>
+<p>Status: <code>🚫 Blocked</code>. Tag @Will in Discord immediately. Don't sit on it silently.</p>
+</div>
+
+<div class="card">
+<h4>"I need to create a new page — where?"</h4>
+<p>It should live under Business OS / Clients / Operations depending on what it is. If you create it at the workspace root, the Janitor agent will move it to Triage on Sunday. Avoid that — put it in the right home the first time.</p>
+</div>
+
+<div class="card">
+<h4>"How do I find a client's brand assets?"</h4>
+<p>Open the client's inner page → Brand Pack relation shows their row in the Brand Packs DB → that's where logos, colors, fonts, voice samples live. If empty, ping Macy — it's her work to populate.</p>
+</div>
+
+<div class="card">
+<h4>"What goes in Time Tracking vs. not?"</h4>
+<p>End of each work day: one row per client/project you worked on, with Hours. 30 seconds. Simple.</p>
+</div>
+
+<div class="card warn">
+<h4>"Wait, someone's page is in Trash — is that right?"</h4>
+<p>The 🗑️ Trash page is a staging area for things Will needs to delete in UI (Claude can't trash via MCP). If you see a page there that matters, ping Will before he empties Trash.</p>
+</div>
+
+</section>
+
+<hr>
+
+<p style="text-align: center; color: var(--text-muted); font-size: 14px; margin-top: 3em;">
+Tentmakers Notion Training · Built 2026-04-24<br>
+<em>Questions? Ping Will in Discord.</em>
+</p>
+
+</main>
+</div>
+</body>
+</html>
